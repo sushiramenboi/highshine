@@ -1,242 +1,173 @@
-/**
-* Template Name: Flattern
-* Updated: Jan 09 2024 with Bootstrap v5.3.2
-* Template URL: https://bootstrapmade.com/flattern-multipurpose-bootstrap-template/
-* Author: BootstrapMade.com
-* License: https://bootstrapmade.com/license/
-*/
-(function() {
-  "use strict";
+"use strict";
 
-  /**
-   * Easy selector helper function
-   */
-  const select = (el, all = false) => {
-    el = el.trim()
-    if (all) {
-      return [...document.querySelectorAll(el)]
-    } else {
-      return document.querySelector(el)
-    }
+// Keep the navigation usable as ordinary links if scripting is disabled.
+const menuButton = document.querySelector(".menu-toggle");
+const menu = document.querySelector("#menu");
+const narrow = window.matchMedia("(max-width: 960px)");
+
+function setMenu(open) {
+  menuButton.setAttribute("aria-expanded", String(open));
+  menu.hidden = narrow.matches && !open;
+}
+
+menuButton.hidden = false;
+setMenu(false);
+menuButton.addEventListener("click", () => {
+  setMenu(menu.hidden);
+  if (!menu.hidden) menu.querySelector("a").focus({ preventScroll: true });
+});
+narrow.addEventListener("change", () => setMenu(false));
+document.addEventListener("click", event => {
+  if (!menu.hidden && narrow.matches && !menuButton.contains(event.target)) setMenu(false);
+});
+document.addEventListener("focusin", event => {
+  if (narrow.matches && !menu.contains(event.target) && event.target !== menuButton) setMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && narrow.matches && !menu.hidden) {
+    setMenu(false);
+    menuButton.focus();
+  }
+});
+
+function setupServices(list) {
+  const controls = document.querySelector(".services .controls");
+  const previous = controls.querySelector(".previous");
+  const next = controls.querySelector(".next");
+
+  function update() {
+    const remaining = list.scrollWidth - list.clientWidth;
+    controls.hidden = remaining <= 1;
+    previous.disabled = list.scrollLeft < 1;
+    next.disabled = list.scrollLeft >= remaining - 1;
   }
 
-  /**
-   * Easy event listener function
-   */
-  const on = (type, el, listener, all = false) => {
-    let selectEl = select(el, all)
-    if (selectEl) {
-      if (all) {
-        selectEl.forEach(e => e.addEventListener(type, listener))
-      } else {
-        selectEl.addEventListener(type, listener)
-      }
-    }
+  function move(direction) {
+    const distance = list.children[1].offsetLeft - list.children[0].offsetLeft;
+    list.scrollBy({ left: direction * distance });
   }
 
-  /**
-   * Easy on scroll event listener 
-   */
-  const onscroll = (el, listener) => {
-    el.addEventListener('scroll', listener)
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  list.addEventListener("scroll", update);
+  new ResizeObserver(update).observe(list);
+  update();
+}
+
+const services = document.querySelector("#service-list");
+if (services) setupServices(services);
+
+function setupQuote(form) {
+  const { zip, service, frequency, notes } = form.elements;
+  const query = new URLSearchParams(location.search);
+  const address = "thehighshineinc@gmail.com";
+  const status = form.querySelector(".request-status");
+  const manual = form.querySelector("#manual-copy");
+
+  // Accept only the ZIP and services we display, even on a hand-edited URL.
+  if (/^[0-9]{5}$/.test(query.get("zip"))) zip.value = query.get("zip");
+  if ([...service.options].some(option => option.value === query.get("service"))) {
+    service.value = query.get("service");
   }
 
-  /**
-   * Scrolls to an element with header offset
-   */
-  const scrollto = (el) => {
-    let header = select('#header')
-    let offset = header.offsetHeight
-
-    if (!header.classList.contains('header-scrolled')) {
-      offset -= 16
-    }
-
-    let elementPos = select(el).offsetTop
-    window.scrollTo({
-      top: elementPos - offset,
-      behavior: 'smooth'
-    })
+  function message() {
+    return [
+      "Hello High Shine,",
+      "",
+      "Could I get a cleaning quote and check your availability?",
+      "",
+      "ZIP code: " + zip.value,
+      "Service: " + service.selectedOptions[0].text,
+      "Frequency: " + frequency.value,
+      notes.value.trim(),
+      "",
+      "Thank you!"
+    ].join("\r\n");
   }
 
-  /**
-   * Header fixed top on scroll
-   */
-  let selectHeader = select('#header')
-  if (selectHeader) {
-    let headerOffset = selectHeader.offsetTop
-    let nextElement = selectHeader.nextElementSibling
-    const headerFixed = () => {
-      if ((headerOffset - window.scrollY) <= 0) {
-        selectHeader.classList.add('fixed-top')
-        nextElement.classList.add('scrolled-offset')
-      } else {
-        selectHeader.classList.remove('fixed-top')
-        nextElement.classList.remove('scrolled-offset')
-      }
-    }
-    window.addEventListener('load', headerFixed)
-    onscroll(document, headerFixed)
-  }
-
-  /**
-   * Back to top button
-   */
-  let backtotop = select('.back-to-top')
-  if (backtotop) {
-    const toggleBacktotop = () => {
-      if (window.scrollY > 100) {
-        backtotop.classList.add('active')
-      } else {
-        backtotop.classList.remove('active')
-      }
-    }
-    window.addEventListener('load', toggleBacktotop)
-    onscroll(document, toggleBacktotop)
-  }
-
-  /**
-   * Mobile nav toggle
-   */
-  on('click', '.mobile-nav-toggle', function(e) {
-    select('#navbar').classList.toggle('navbar-mobile')
-    this.classList.toggle('bi-list')
-    this.classList.toggle('bi-x')
-  })
-
-  /**
-   * Mobile nav dropdowns activate
-   */
-  on('click', '.navbar .dropdown > a', function(e) {
-    if (select('#navbar').classList.contains('navbar-mobile')) {
-      e.preventDefault()
-      this.nextElementSibling.classList.toggle('dropdown-active')
-    }
-  }, true)
-
-  /**
-   * Scrool with ofset on links with a class name .scrollto
-   */
-  on('click', '.scrollto', function(e) {
-    if (select(this.hash)) {
-      e.preventDefault()
-
-      let navbar = select('#navbar')
-      if (navbar.classList.contains('navbar-mobile')) {
-        navbar.classList.remove('navbar-mobile')
-        let navbarToggle = select('.mobile-nav-toggle')
-        navbarToggle.classList.toggle('bi-list')
-        navbarToggle.classList.toggle('bi-x')
-      }
-      scrollto(this.hash)
-    }
-  }, true)
-
-  /**
-   * Scroll with ofset on page load with hash links in the url
-   */
-  window.addEventListener('load', () => {
-    if (window.location.hash) {
-      if (select(window.location.hash)) {
-        scrollto(window.location.hash)
-      }
-    }
+  form.addEventListener("input", () => {
+    manual.hidden = true;
+    status.textContent = "";
   });
 
-  /**
-   * Hero carousel indicators
-   */
-  let heroCarouselIndicators = select("#hero-carousel-indicators")
-  let heroCarouselItems = select('#heroCarousel .carousel-item', true)
-
-  heroCarouselItems.forEach((item, index) => {
-    (index === 0) ?
-    heroCarouselIndicators.innerHTML += "<li data-bs-target='#heroCarousel' data-bs-slide-to='" + index + "' class='active'></li>":
-      heroCarouselIndicators.innerHTML += "<li data-bs-target='#heroCarousel' data-bs-slide-to='" + index + "'></li>"
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const subject = encodeURIComponent("Cleaning quote request for " + zip.value);
+    status.textContent = "If your email app didn’t open, copy your request and send it to " + address + ".";
+    location.href = "mailto:" + address + "?subject=" + subject + "&body=" + encodeURIComponent(message());
   });
 
-  /**
-   * Skills animation
-   */
-  let skilsContent = select('.skills-content');
-  if (skilsContent) {
-    new Waypoint({
-      element: skilsContent,
-      offset: '80%',
-      handler: function(direction) {
-        let progress = select('.progress .progress-bar', true);
-        progress.forEach((el) => {
-          el.style.width = el.getAttribute('aria-valuenow') + '%'
-        });
-      }
-    })
+  form.querySelector("#copy").addEventListener("click", async () => {
+    if (!form.reportValidity()) return;
+    const text = message();
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Request copied. Paste it into an email to " + address + ".";
+    } catch {
+      status.textContent = "Copy the message below and email it to " + address + ".";
+      manual.value = text;
+      manual.hidden = false;
+      manual.select();
+    }
+  });
+  form.hidden = false;
+}
+
+const quoteForm = document.querySelector("#request");
+if (quoteForm) setupQuote(quoteForm);
+
+function setupGallery(gallery) {
+  const filters = document.querySelector(".filters");
+  const viewer = document.querySelector("#viewer");
+  const image = viewer.querySelector("img");
+  const caption = viewer.querySelector("#view-caption");
+  const photos = [...gallery.querySelectorAll("a")];
+  let visible = photos;
+  let current = 0;
+
+  filters.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    const room = button.dataset.filter;
+    for (const filter of filters.children) {
+      filter.setAttribute("aria-pressed", String(filter === button));
+    }
+    for (const item of gallery.children) {
+      item.hidden = room !== "all" && room !== item.dataset.room;
+    }
+    visible = photos.filter(photo => !photo.parentElement.hidden);
+  });
+  filters.hidden = false;
+
+  if (!viewer.showModal) return;
+
+  function show(index) {
+    current = (index + visible.length) % visible.length;
+    const photo = visible[current];
+    image.src = photo.href;
+    image.alt = photo.querySelector("img").alt;
+    caption.textContent = photo.querySelector(".caption").textContent;
+    viewer.querySelector(".controls").hidden = visible.length < 2;
   }
 
-  /**
-   * Porfolio isotope and filter
-   */
-  window.addEventListener('load', () => {
-    let portfolioContainer = select('.portfolio-container');
-    if (portfolioContainer) {
-      let portfolioIsotope = new Isotope(portfolioContainer, {
-        itemSelector: '.portfolio-item',
-        layoutMode: 'fitRows'
-      });
-
-      let portfolioFilters = select('#portfolio-flters li', true);
-
-      on('click', '#portfolio-flters li', function(e) {
-        e.preventDefault();
-        portfolioFilters.forEach(function(el) {
-          el.classList.remove('filter-active');
-        });
-        this.classList.add('filter-active');
-
-        portfolioIsotope.arrange({
-          filter: this.getAttribute('data-filter')
-        });
-        portfolioIsotope.on('arrangeComplete', function() {
-          AOS.refresh()
-        });
-      }, true);
-    }
-
+  gallery.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    show(visible.indexOf(link));
+    viewer.showModal();
   });
-
-  /**
-   * Initiate portfolio lightbox 
-   */
-  const portfolioLightbox = GLightbox({
-    selector: '.portfolio-lightbox'
+  viewer.querySelector(".close").addEventListener("click", () => viewer.close());
+  viewer.querySelector(".previous").addEventListener("click", () => show(current - 1));
+  viewer.querySelector(".next").addEventListener("click", () => show(current + 1));
+  viewer.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight") show(current + 1);
+    if (event.key === "ArrowLeft") show(current - 1);
   });
-
-  /**
-   * Portfolio details slider
-   */
-  new Swiper('.portfolio-details-slider', {
-    speed: 400,
-    loop: true,
-    autoplay: {
-      delay: 5000,
-      disableOnInteraction: false
-    },
-    pagination: {
-      el: '.swiper-pagination',
-      type: 'bullets',
-      clickable: true
-    }
+  viewer.addEventListener("click", event => {
+    if (event.target === viewer) viewer.close();
   });
+}
 
-  /**
-   * Animation on scroll
-   */
-  window.addEventListener('load', () => {
-    AOS.init({
-      duration: 1000,
-      easing: 'ease-in-out',
-      once: true,
-      mirror: false
-    })
-  });
-
-})()
+const gallery = document.querySelector(".gallery");
+if (gallery) setupGallery(gallery);
